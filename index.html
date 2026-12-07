@@ -27,6 +27,18 @@
   100% { background-position: 0% 50%; }
 }
 
+    #mobile-tap-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 5000;
+      background: transparent;
+      opacity: 0;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     #open-system-keyboard-btn {
       position: fixed;
       bottom: 16px;
@@ -79,6 +91,8 @@
   </div>
 <canvas id="canvas" width="800" height="600" style="display:block; outline:0"></canvas>
 
+<div id="mobile-tap-overlay" aria-hidden="true"></div>
+
 <input
   id="system-keyboard-input"
   type="text"
@@ -97,6 +111,63 @@
   </svg>
   <span>Open Keyboard</span>
 </button>
+
+<script>
+  (function () {
+    const tapOverlay = document.getElementById("mobile-tap-overlay");
+    const canvas = document.getElementById("canvas");
+
+    function fireCanvasMouseEvent(type, clientX, clientY, buttons) {
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const clampedX = Math.max(rect.left, Math.min(rect.right, clientX));
+      const clampedY = Math.max(rect.top, Math.min(rect.bottom, clientY));
+
+      const ev = new MouseEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        view: window,
+        detail: type === "click" ? 1 : 0,
+        clientX: clampedX,
+        clientY: clampedY,
+        screenX: clampedX,
+        screenY: clampedY,
+        button: 0,
+        buttons: buttons
+      });
+      canvas.dispatchEvent(ev);
+    }
+
+    tapOverlay.addEventListener("touchstart", (e) => {
+      if (!e.touches.length) return;
+      e.preventDefault();
+      const t = e.touches[0];
+      fireCanvasMouseEvent("mousedown", t.clientX, t.clientY, 1);
+    }, { passive: false });
+
+    tapOverlay.addEventListener("touchmove", (e) => {
+      if (!e.touches.length) return;
+      e.preventDefault();
+      const t = e.touches[0];
+      fireCanvasMouseEvent("mousemove", t.clientX, t.clientY, 1);
+    }, { passive: false });
+
+    tapOverlay.addEventListener("touchend", (e) => {
+      e.preventDefault();
+      const t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
+      if (!t) return;
+      fireCanvasMouseEvent("mouseup", t.clientX, t.clientY, 0);
+      fireCanvasMouseEvent("click", t.clientX, t.clientY, 0);
+    }, { passive: false });
+
+    tapOverlay.addEventListener("touchcancel", (e) => {
+      e.preventDefault();
+      const t = e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      fireCanvasMouseEvent("mouseup", t.clientX, t.clientY, 0);
+    }, { passive: false });
+  })();
+</script>
 
 <script>
   (function () {
