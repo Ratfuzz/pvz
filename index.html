@@ -26,21 +26,127 @@
   50% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 }
+
+    #open-system-keyboard-btn {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 9999;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      background: rgba(20, 20, 20, 0.82);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #open-system-keyboard-btn:active {
+      transform: scale(0.96);
+      background: rgba(55, 55, 55, 0.92);
+    }
+
+    /* Kept in layout/hittable so mobile OS allows focusing for the system keyboard */
+    #system-keyboard-input {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      width: 24px;
+      height: 24px;
+      opacity: 0.01;
+      font-size: 16px;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      color: transparent;
+      caret-color: transparent;
+      z-index: 9998;
+    }
   </style>
 <div id="loading-text"
     style="color: white; font-size: 48px; font-family: cursive; text-align: center; margin-top: 20px;"> LOADING...
   </div>
 <canvas id="canvas" width="800" height="600" style="display:block; outline:0"></canvas>
 
-<textarea
-  id="pvz-soft-keyboard"
-  style="position:fixed; top:0; left:0; width:1px; height:1px; opacity:0; pointer-events:none; font-size:16px"
+<input
+  id="system-keyboard-input"
+  type="text"
   autocapitalize="off"
   autocomplete="off"
   autocorrect="off"
   enterkeyhint="done"
   spellcheck="false"
-></textarea>
+  aria-hidden="true"
+/>
+
+<button id="open-system-keyboard-btn" type="button" aria-label="Open Keyboard" title="Open Keyboard">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
+    <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"></path>
+  </svg>
+  <span>Open Keyboard</span>
+</button>
+
+<script>
+  (function () {
+    const sysInput = document.getElementById("system-keyboard-input");
+    const openBtn = document.getElementById("open-system-keyboard-btn");
+    const canvas = document.getElementById("canvas");
+
+    function triggerSystemKeyboard(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      sysInput.value = "";
+      sysInput.focus({ preventScroll: true });
+    }
+
+    openBtn.addEventListener("touchend", triggerSystemKeyboard, { passive: false });
+    openBtn.addEventListener("click", triggerSystemKeyboard);
+
+    function dispatchKeyToCanvas(type, key, code) {
+      const target = canvas || document;
+      const ev = new KeyboardEvent(type, {
+        key,
+        code: code || key,
+        bubbles: true,
+        cancelable: true
+      });
+      target.dispatchEvent(ev);
+    }
+
+    sysInput.addEventListener("input", () => {
+      const val = sysInput.value;
+      if (!val) return;
+      const ch = val.slice(-1);
+      dispatchKeyToCanvas("keydown", ch, ch.length === 1 && /[a-zA-Z]/.test(ch) ? "Key" + ch.toUpperCase() : "");
+      dispatchKeyToCanvas("keyup", ch, ch.length === 1 && /[a-zA-Z]/.test(ch) ? "Key" + ch.toUpperCase() : "");
+      sysInput.value = "";
+    });
+
+    sysInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === "Backspace" || e.key === "Escape") {
+        dispatchKeyToCanvas("keydown", e.key, e.key === "Enter" ? "Enter" : e.key === "Backspace" ? "Backspace" : "Escape");
+      }
+    });
+
+    sysInput.addEventListener("keyup", (e) => {
+      if (e.key === "Enter" || e.key === "Backspace" || e.key === "Escape") {
+        dispatchKeyToCanvas("keyup", e.key, e.key === "Enter" ? "Enter" : e.key === "Backspace" ? "Backspace" : "Escape");
+      }
+    });
+  })();
+</script>
 
 <script>
   let _res, _rej;
